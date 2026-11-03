@@ -1,0 +1,389 @@
+<confete-game>
+  <div class="paper paper-one" aria-hidden="true"></div><div class="paper paper-two" aria-hidden="true"></div><div class="paper paper-three" aria-hidden="true"></div>
+  <header><span class="eyebrow">UM POUCO DE ORDEM. UMA BOA BAGUNÇA.</span><nav aria-label="Preferências"><button id="help" onclick={ () => this.open('help') }>Como jogar ↗</button><button id="sound" aria-pressed={state.save.sound} onclick={ () => this.preference('sound') }>{state.save.sound ? 'Som ligado' : 'Som desligado'}</button><button id="motion" aria-pressed={state.save.motion} onclick={ () => this.preference('motion') }>Menos movimento</button></nav></header>
+  <div class="masthead"><h1>confete<span aria-hidden="true">✳</span></h1><p>COMBINE. DEIXE CAIR. ESPALHE.</p></div>
+  <section class="cabinet" aria-label="Máquina de recortes">
+    <nav class="contracts" aria-label="Contratos"><button each={(c,i) in contracts} id={'contract-'+i} class={state.g.contract===i?'chosen':''} aria-pressed={state.g.contract===i} onclick={ () => this.restart(i) }><span>{'0'+(i+1)}</span>{c.name}<small>{c.target} PTS</small></button></nav>
+    <div class="contract-name"><span>{contracts[state.g.contract].name.toUpperCase()} / META {contracts[state.g.contract].target}</span><span id="route">{state.g.aided?'COM DICA':'SOLO'}</span></div>
+    <div class="scoreboard"><div><span>PONTOS</span><strong id="score">{state.score}</strong></div><div class="meter"><span>META</span><strong>{contracts[state.g.contract].target}</strong><div class="track"><i style={'width:'+Math.min(100,state.score/contracts[state.g.contract].target*100)+'%'}></i></div></div><div><span>JOGADAS</span><strong id="left">{state.left}</strong></div></div>
+    <div class="field-wrap">
+      <div id="board" class="board" tabindex="0" role="group" aria-label="Grade de recortes. Setas movem foco, Enter escolhe a peça, Escape pausa." onkeydown={this.key}>
+        <button each={tile in this.tiles()} key={tile.index} id={'cell-'+tile.index} data-index={tile.index} class={'cell '+(state.focus===tile.index?'focused ':'')+(state.selected===tile.index?'selected ':'')+(state.hint.includes(tile.index)?'hint':'')} tabindex="-1" aria-label={tile.label} aria-pressed={state.selected===tile.index} disabled={!state.started || state.busy || state.g.status!=='playing'} onclick={this.pick}></button>
+        <div class="token-layer" aria-hidden="true"><div each={tile in this.tiles()} key={tile.id} class={'token '+(state.hit.includes(tile.index)?'matched':'')} style={tile.style}><span class={'shape shape-'+tile.type}><b>{String.fromCharCode(65+tile.type)}</b></span></div></div>
+      </div>
+      <div class="start-cover" if={!state.started}><span>SEIS POR SEIS.<br>UM MONTE DE JEITOS DE ENCAIXAR.</span><button id="start" onclick={this.begin}>Soltar os recortes ↗</button><small>Combine pelo menos três iguais.<br>Uma troca por jogada.</small></div>
+      <div class="chain" id="chain" aria-live="off">{state.busy?'CASCATA '+state.chain:state.g.lastChain>1?'ÚLTIMA: '+state.g.lastChain+' CASCATAS':'ENCONTRE SEU PRÓXIMO ENCAIXE'}</div>
+    </div>
+    <div class="selection" id="selection" role="status" aria-live={state.busy?'off':'polite'} aria-atomic="true">{this.selectionLabel()}</div>
+    <div class="controls"><div class="dpad" aria-label="Mover foco"><button id="up" aria-label="Foco acima" onclick={ () => this.move('up') }>↑</button><button id="left-control" aria-label="Foco à esquerda" onclick={ () => this.move('left') }>←</button><button id="down" aria-label="Foco abaixo" onclick={ () => this.move('down') }>↓</button><button id="right" aria-label="Foco à direita" onclick={ () => this.move('right') }>→</button></div><div class="tools"><button id="choose" disabled={!state.started || state.busy || state.g.status!=='playing'} onclick={ () => this.choose(state.focus) }>Escolher [Enter]</button><button id="hint" disabled={!state.started || state.busy || state.g.status!=='playing'} onclick={this.hint}>Dica · marca assistência</button><button id="pause" disabled={!state.started || state.g.status!=='playing'} onclick={ () => this.open('pause') }>Pausar [Esc]</button></div></div>
+    <p id="message" role="status">{state.message}</p>
+    <div class="result" id="result" if={state.started && state.g.status!=='playing'} aria-label="Resultado"><span aria-hidden="true">{state.g.status==='won'?'✳':'↶'}</span><h2>{state.g.status==='won'?'Fez a festa.':'Toda festa tem outra chance.'}</h2><p>{state.g.score} pontos · {state.g.turns} jogadas · {state.g.aided?'com dica':'solo'}.</p><button id="next" onclick={ () => this.restart((state.g.contract+1)%3) }>Próximo contrato ↗</button></div>
+    <div class="legend"><span>A / SOL</span><span>B / ESTRELA</span><span>C / LOSANGO</span><span>D / GOTA</span><span>E / TREVO</span></div>
+  </section>
+  <section class="records"><span class="eyebrow">ARQUIVO DA FESTA / SOMENTE NESTE NAVEGADOR</span><p id="record">{this.recordLabel()}</p><div><button id="repeat" onclick={ () => this.restart(state.g.contract) }>Repetir contrato ↶</button><small>Preferências e resultados locais.<br>A rodada em andamento não é salva.</small></div></section>
+  <footer>SEM CONTAS OU COMPRAS. SÓ MAIS UM ENCAIXE.</footer>
+  <dialog id="dialog" aria-labelledby="dialog-title" oncancel={this.cancelDialog}><span class="eyebrow">CONFETE / PAUSA ENTRE OS RECORTES</span><h2 id="dialog-title">{state.modal==='help'?'A combinação puxa a próxima.':'A bagunça pode esperar.'}</h2><div if={state.modal==='help'}><p>Escolha uma peça e depois uma vizinha horizontal ou vertical. Uma troca só vale se formar três ou mais recortes iguais em linha. Se não combinar, a grade volta sem gastar jogada.</p><p>As peças combinadas saem, as de cima caem e novas entram. Isso pode formar cascatas. Cada peça vale dez pontos vezes o número da cascata, com multiplicador máximo oito. Cruzamentos contam a mesma peça só uma vez.</p><p>Cumpra a meta antes das jogadas acabarem. A grade é renovada sem gastar jogada quando não há troca possível. Até 32 cascatas por turno; uma sequência maior renova a grade sem pontos extras.</p><p>Clique/toque em duas vizinhas ou use setas/WASD e Enter/Espaço na área focada. Repetir a peça cancela seleção. Os botões de direção e Escolher fazem o mesmo. Escape/P pausa e R reinicia. Dica mostra uma troca válida e marca a rodada como assistida; recordes separados.</p><p>Não há cronômetro. A pausa congela inclusive as animações; movimento reduzido resolve o mesmo turno imediatamente. Repetir/selecionar contrato abandona a tentativa sem registrá-la. Não há conta, compra ou placar online. A rodada em andamento não é salva.</p></div><p if={state.modal==='pause'}>Nenhuma troca avança. Retomar continua a resolução pendente, sem acelerar o relógio visual.</p><button id="resume" onclick={this.resume}>Voltar à festa ↗</button></dialog>
+  <script>
+    import {
+      create,
+      turn,
+      legal,
+      adjacent,
+      contracts,
+      shapes,
+      record,
+      readSave,
+    } from "./model.js";
+    export default {
+      contracts,
+      onBeforeMount() {
+        let save = readSave(null);
+        try {
+          save = readSave(localStorage.getItem("confete.save.v1"));
+        } catch {}
+        const g = create();
+        this.state = {
+          g,
+          save,
+          board: g.board,
+          score: 0,
+          left: g.left,
+          selected: -1,
+          focus: 0,
+          hint: [],
+          hit: [],
+          chain: 0,
+          busy: false,
+          started: false,
+          paused: false,
+          modal: "pause",
+          message:
+            "Troque duas vizinhas e combine pelo menos três recortes iguais.",
+        };
+        this.timer = null;
+        this.generation = 0;
+        this.pending = null;
+        this.recorded = false;
+        this.voices = 0;
+        this.audio = null;
+      },
+      onMounted() {
+        this.applyMotion();
+        this.blur = () => {
+          if (this.state.started && this.state.g.status === "playing")
+            this.open("pause");
+        };
+        this.visibility = () => {
+          if (document.hidden) this.blur();
+        };
+        this.show = (e) => {
+          if (e.persisted) this.blur();
+        };
+        this.hide = (e) => {
+          if (!e.persisted) {
+            this.cancel();
+            this.audio?.close();
+          }
+        };
+        window.addEventListener("blur", this.blur);
+        document.addEventListener("visibilitychange", this.visibility);
+        window.addEventListener("pageshow", this.show);
+        window.addEventListener("pagehide", this.hide);
+      },
+      onBeforeUnmount() {
+        this.cancel();
+        window.removeEventListener("blur", this.blur);
+        document.removeEventListener("visibilitychange", this.visibility);
+        window.removeEventListener("pageshow", this.show);
+        window.removeEventListener("pagehide", this.hide);
+        this.audio?.close();
+      },
+      tiles() {
+        return this.state.board.map((tile, index) => ({
+          ...tile,
+          index,
+          label: `Linha ${Math.floor(index / 6) + 1}, coluna ${(index % 6) + 1}: ${shapes[tile.type]}, letra ${String.fromCharCode(65 + tile.type)}`,
+          style: `left:${((index % 6) / 6) * 100}%;top:${(Math.floor(index / 6) / 6) * 100}%`,
+        }));
+      },
+      focusBoard() {
+        this.$("#board").focus({ preventScroll: true });
+      },
+      begin() {
+        this.update({
+          started: true,
+          message:
+            "Escolha duas peças vizinhas. Trocas sem combinação não gastam jogada.",
+        });
+        this.focusBoard();
+        this.$("#board").scrollIntoView({
+          block: matchMedia("(max-width:600px)").matches ? "start" : "center",
+          behavior: "instant",
+        });
+      },
+      pick(e) {
+        this.choose(Number(e.currentTarget.dataset.index));
+      },
+      choose(index) {
+        if (
+          !this.state.started ||
+          this.state.paused ||
+          this.state.busy ||
+          this.state.g.status !== "playing"
+        )
+          return;
+        const a = this.state.selected;
+        this.update({ focus: index, hint: [] });
+        if (a === index) {
+          this.update({ selected: -1 });
+          return;
+        }
+        if (a < 0 || !adjacent(a, index)) {
+          this.update({
+            selected: index,
+            message: "Agora escolha uma vizinha horizontal ou vertical.",
+          });
+          this.focusBoard();
+          return;
+        }
+        const result = turn(this.state.g, a, index);
+        if (result.state === this.state.g) {
+          this.update({
+            selected: -1,
+            message: "Essa troca não forma combinação. Nenhuma jogada foi gasta.",
+          });
+          this.focusBoard();
+          return;
+        }
+        this.pending = { next: result.state, frames: result.frames, cursor: 0 };
+        this.update({
+          selected: -1,
+          busy: true,
+          left: result.state.left,
+          hint: [],
+          message: "Recortes combinados. Deixe a cascata terminar.",
+        });
+        if (this.reduced()) this.finish();
+        else {
+          this.frame();
+          this.schedule();
+        }
+        this.focusBoard();
+      },
+      frame() {
+        const f = this.pending.frames[this.pending.cursor];
+        this.update({
+          board: f.board,
+          hit: f.matched,
+          chain: f.chain,
+          score: f.score,
+        });
+        if (f.phase === "clear") this.tone();
+      },
+      schedule() {
+        if (!this.pending || this.state.paused || this.timer !== null) return;
+        const generation = this.generation;
+        this.timer = setTimeout(() => {
+          if (generation !== this.generation) return;
+          this.timer = null;
+          if (!this.pending || this.state.paused) return;
+          if (this.reduced()) {
+            this.finish();
+            return;
+          }
+          this.pending.cursor++;
+          if (this.pending.cursor >= this.pending.frames.length) this.finish();
+          else {
+            this.frame();
+            this.schedule();
+          }
+        }, 160);
+      },
+      cancel() {
+        this.generation++;
+        if (this.timer !== null) clearTimeout(this.timer);
+        this.timer = null;
+      },
+      finish() {
+        this.cancel();
+        if (!this.pending) return;
+        const g = this.pending.next;
+        this.pending = null;
+        let save = this.state.save;
+        if (g.status !== "playing" && !this.recorded) {
+          this.recorded = true;
+          save = record(save, g);
+          this.persist(save);
+        }
+        this.update({
+          g,
+          save,
+          board: g.board,
+          score: g.score,
+          left: g.left,
+          hit: [],
+          busy: false,
+          chain: g.lastChain,
+          message:
+            g.status === "won"
+              ? "Meta cumprida! Seus recortes fizeram a festa."
+              : g.status === "lost"
+                ? "As jogadas acabaram. Repita o contrato para tentar outro caminho."
+                : g.refreshes > this.state.g.refreshes
+                  ? "Sem trocas disponíveis: a grade foi renovada sem gastar jogada."
+                  : "Encontre seu próximo encaixe.",
+        });
+        if (g.status === "won") this.tone(true);
+      },
+      restart(contract) {
+        if (this.state.paused) return;
+        this.cancel();
+        this.pending = null;
+        this.recorded = false;
+        const g = create(contract);
+        this.update({
+          g,
+          board: g.board,
+          score: 0,
+          left: g.left,
+          selected: -1,
+          focus: 0,
+          hint: [],
+          hit: [],
+          chain: 0,
+          busy: false,
+          started: false,
+          message: "Um novo começo, com a mesma sequência de recortes.",
+        });
+        this.focusBoard();
+      },
+      move(dir) {
+        if (this.state.paused || this.state.busy) return;
+        const x = this.state.focus % 6,
+          y = Math.floor(this.state.focus / 6),
+          dx = { left: -1, right: 1, up: 0, down: 0 }[dir],
+          dy = { left: 0, right: 0, up: -1, down: 1 }[dir];
+        this.update({
+          focus:
+            Math.max(0, Math.min(5, y + dy)) * 6 + Math.max(0, Math.min(5, x + dx)),
+        });
+        this.focusBoard();
+      },
+      hint() {
+        if (
+          !this.state.started ||
+          this.state.paused ||
+          this.state.busy ||
+          this.state.g.status !== "playing"
+        )
+          return;
+        const pair = legal(this.state.g.board)[0];
+        this.update({
+          g: { ...this.state.g, aided: true },
+          hint: pair,
+          selected: -1,
+          message: `Dica: L${Math.floor(pair[0] / 6) + 1} C${(pair[0] % 6) + 1} ↔ L${Math.floor(pair[1] / 6) + 1} C${(pair[1] % 6) + 1}. Rodada assistida.`,
+        });
+      },
+      key(e) {
+        if (e.ctrlKey || e.altKey || e.metaKey || this.state.paused) return;
+        const k = e.key.toLowerCase(),
+          dir = {
+            arrowleft: "left",
+            a: "left",
+            arrowright: "right",
+            d: "right",
+            arrowup: "up",
+            w: "up",
+            arrowdown: "down",
+            s: "down",
+          }[k];
+        if (dir) {
+          e.preventDefault();
+          this.move(dir);
+          return;
+        }
+        if (e.repeat) return;
+        if (["enter", " ", "escape", "p", "r"].includes(k)) e.preventDefault();
+        if (k === "enter" || k === " ") {
+          if (!this.state.started) this.begin();
+          else this.choose(this.state.focus);
+        } else if ((k === "escape" || k === "p") && this.state.started)
+          this.open("pause");
+        else if (k === "r") this.restart(this.state.g.contract);
+      },
+      open(kind) {
+        const dialog = this.$("#dialog");
+        if (dialog.open) return;
+        this.cancel();
+        this.opener = document.activeElement;
+        this.update({ paused: true, modal: kind });
+        document.body.classList.add("paused");
+        dialog.showModal();
+      },
+      cancelDialog(e) {
+        e.preventDefault();
+        this.resume();
+      },
+      resume() {
+        this.$("#dialog").close();
+        document.body.classList.remove("paused");
+        this.update({ paused: false });
+        if (this.state.started) this.focusBoard();
+        else this.opener?.focus();
+        if (this.pending) this.schedule();
+      },
+      reduced() {
+        return (
+          this.state.save.motion ||
+          matchMedia("(prefers-reduced-motion: reduce)").matches
+        );
+      },
+      applyMotion() {
+        document.body.classList.toggle("reduced", this.state.save.motion);
+      },
+      preference(key) {
+        const save = { ...this.state.save, [key]: !this.state.save[key] };
+        this.update({ save });
+        this.persist(save);
+        this.applyMotion();
+        if (key === "motion" && save.motion && this.pending) this.finish();
+      },
+      persist(save) {
+        try {
+          localStorage.setItem("confete.save.v1", JSON.stringify(save));
+        } catch {}
+      },
+      selectionLabel() {
+        const s = this.state;
+        return `FOCO L${Math.floor(s.focus / 6) + 1} C${(s.focus % 6) + 1} / ${shapes[s.board[s.focus].type]} · ${s.selected >= 0 ? "ORIGEM L" + (Math.floor(s.selected / 6) + 1) + " C" + ((s.selected % 6) + 1) : "ESCOLHA DUAS VIZINHAS"}`;
+      },
+      recordLabel() {
+        const i = this.state.g.contract * 2 + Number(this.state.g.aided),
+          r = this.state.save.records[i];
+        return `${contracts[this.state.g.contract].name} / ${this.state.g.aided ? "com dica" : "solo"}: ${r.played} ${r.played === 1 ? "rodada" : "rodadas"} · ${r.wins} ${r.wins === 1 ? "vitória" : "vitórias"} · recorde ${r.best}`;
+      },
+      tone(win = false) {
+        if (!this.state.save.sound || this.voices >= 4) return;
+        try {
+          this.audio ??= new AudioContext();
+          this.audio.resume();
+          const o = this.audio.createOscillator(),
+            g = this.audio.createGain();
+          o.frequency.value = win ? 660 : 330;
+          g.gain.setValueAtTime(0.025, this.audio.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.001, this.audio.currentTime + 0.13);
+          o.connect(g).connect(this.audio.destination);
+          this.voices++;
+          o.onended = () => {
+            this.voices--;
+            o.disconnect();
+            g.disconnect();
+          };
+          o.start();
+          o.stop(this.audio.currentTime + 0.14);
+        } catch {}
+      },
+    };
+  </script>
+</confete-game>

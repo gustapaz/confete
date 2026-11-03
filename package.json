@@ -1,0 +1,19 @@
+{
+  "name": "confete",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 4281",
+    "build": "node scripts/notices.mjs && vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4282",
+    "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "riot": "10.1.6"
+  },
+  "devDependencies": {
+    "@riotjs/compiler": "10.0.5",
+    "vite": "8.3.5"
+  }
+}
