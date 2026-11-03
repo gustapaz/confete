@@ -21,7 +21,11 @@ Rotas de teste escolhem a maior/menor pontuação imediata entre trocas válidas
 
 GitHub Pages para repositórios públicos disponível no GitHub Free: https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages . Sem cartão, trial, conta adicional ou consumo faturável de API. Sem credenciais ou dados pessoais na aplicação.
 
-Scanner, histórico, clone remoto, autoria, CI e partidas públicas serão registrados após publicação.
+Gitleaks sem achados no staged, histórico completo, export e clone remoto. Apenas gustapaz como contribuidor; autor e committer com noreply. Secret scanning e push protection ativos. CI inicial 41672761377 com build e deploy aprovados.
+
+Demo pública testada em Chromium: Chuva com animações normais 1.200/3; Folia 2.060/4 e Estouro 2.670/12 com movimento reduzido. Derrota Chuva 300/10. Dica exibiu L2 C2 ↔ L3 C2 e registro assistido 1 rodada/1 vitória/1.200 preservado após reload e nova consulta, separado do solo. Estouro público repetido em viewport 390 × 844: vitória 2.670/12, células ~51,8 px e sem overflow horizontal. Evidências: public-gameplay.png e public-mobile.png. São cliques automatizados por rotas externas, sem alterar estado interno.
+
+Os cinco arquivos públicos foram comparados byte a byte ao build local: 54.948 bytes totais. Export inclui apenas HTML, JS/CSS compilados, favicon e avisos de licença.
 
 ## Limites
 

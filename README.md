@@ -4,6 +4,8 @@
 
 [Jogar grátis](https://gustapaz.github.io/confete/)
 
+![Partida concluída na demo pública](docs/public-gameplay.png)
+
 | Contrato | Meta | Jogadas |
 | --- | --- | --- |
 | Chuva | 900 pontos | 10 |
